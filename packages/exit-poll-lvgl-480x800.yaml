@@ -82,6 +82,8 @@ script:
     then:
       - lambda: id(exit_poll_details_index) = idx;
       - lvgl.widget.refresh: lbl_details
+      # A long list scrolls by dragging; start each one at the top.
+      - lambda: lv_obj_scroll_to_y(id(details_panel), 0, LV_ANIM_OFF);
       - lvgl.widget.show: details_panel
       - delay: ${exit_poll_lvgl_details_timeout}
       - lvgl.widget.hide: details_panel

@@ -177,13 +177,16 @@ sensor:
     entity_id: ${exit_poll_section_4_doors_unlocked_entity}
     accuracy_decimals: 0
 
+  # Totals skip unknown counts, so one unavailable section can't hide an issue
+  # somewhere else from System Status.
   - platform: template
     name: "Total doors unlocked"
     id: total_doors_unlocked
     internal: true
     lambda: |-
-      return id(section_1_doors_unlocked).state + id(section_2_doors_unlocked).state +
-             id(section_3_doors_unlocked).state + id(section_4_doors_unlocked).state +
+      auto n = [](float v) { return std::isnan(v) ? 0.0f : v; };
+      return n(id(section_1_doors_unlocked).state) + n(id(section_2_doors_unlocked).state) +
+             n(id(section_3_doors_unlocked).state) + n(id(section_4_doors_unlocked).state) +
              id(extra_doors_unlocked);
     update_interval: ${exit_poll_update_interval}
   - platform: template
@@ -191,8 +194,9 @@ sensor:
     id: total_doors_open
     internal: true
     lambda: |-
-      return id(section_1_doors_open).state + id(section_2_doors_open).state +
-             id(section_3_doors_open).state + id(section_4_doors_open).state +
+      auto n = [](float v) { return std::isnan(v) ? 0.0f : v; };
+      return n(id(section_1_doors_open).state) + n(id(section_2_doors_open).state) +
+             n(id(section_3_doors_open).state) + n(id(section_4_doors_open).state) +
              id(extra_doors_open);
     update_interval: ${exit_poll_update_interval}
   - platform: template
@@ -200,16 +204,18 @@ sensor:
     id: total_av_on
     internal: true
     lambda: |-
-      return id(section_1_av_on).state + id(section_2_av_on).state +
-             id(section_3_av_on).state + id(section_4_av_on).state;
+      auto n = [](float v) { return std::isnan(v) ? 0.0f : v; };
+      return n(id(section_1_av_on).state) + n(id(section_2_av_on).state) +
+             n(id(section_3_av_on).state) + n(id(section_4_av_on).state);
     update_interval: ${exit_poll_update_interval}
   - platform: template
     name: "Total water running"
     id: total_water_running
     internal: true
     lambda: |-
-      return id(section_1_water_running).state + id(section_2_water_running).state +
-             id(section_3_water_running).state + id(section_4_water_running).state;
+      auto n = [](float v) { return std::isnan(v) ? 0.0f : v; };
+      return n(id(section_1_water_running).state) + n(id(section_2_water_running).state) +
+             n(id(section_3_water_running).state) + n(id(section_4_water_running).state);
     update_interval: ${exit_poll_update_interval}
 
   - platform: template

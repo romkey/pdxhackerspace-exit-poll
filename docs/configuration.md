@@ -181,7 +181,8 @@ line, then sections 1–4, Back Yard and Bus, each with Doors and Locks bars
 (green at 0, red above 0, gray when unknown). AV and water counts aren't
 shown, but still affect System Status. Tapping a bar shows that area's
 issue list over the header and message line until the timeout or a tap on the panel; a
-new tap on a bar restarts the timeout.
+new tap on a bar restarts the timeout. Drag the panel to scroll a
+long list.
 
 **Requires:** `exit-poll.yaml`, `exit-poll-extras.yaml`, an 800x480 display
 and a touchscreen.
