@@ -21,7 +21,9 @@
 # (N = 1..4), total_doors_open, total_doors_unlocked, total_av_on,
 # total_water_running, system_status, and the globals wireguard_present and
 # wireguard_connected (set them from a wireguard binary sensor if the device
-# has a tunnel; see docs/configuration.md).
+# has a tunnel; see docs/configuration.md), plus extra_doors_open and
+# extra_doors_unlocked: counts from outside the four sections (default 0; set
+# by exit-poll-extras.yaml) that are added into the door totals.
 #
 # Entity names and ids are fixed rather than substitutions: the UI packages
 # reference them, the package is never included twice, and renaming them
@@ -82,6 +84,16 @@ globals:
     type: bool
     restore_value: false
     initial_value: 'false'
+  # Door counts from areas outside the four sections, added into the totals
+  # so they drive System Status. exit-poll-extras.yaml sets them.
+  - id: extra_doors_open
+    type: float
+    restore_value: false
+    initial_value: '0'
+  - id: extra_doors_unlocked
+    type: float
+    restore_value: false
+    initial_value: '0'
 
 sensor:
   - platform: homeassistant
@@ -171,7 +183,8 @@ sensor:
     internal: true
     lambda: |-
       return id(section_1_doors_unlocked).state + id(section_2_doors_unlocked).state +
-             id(section_3_doors_unlocked).state + id(section_4_doors_unlocked).state;
+             id(section_3_doors_unlocked).state + id(section_4_doors_unlocked).state +
+             id(extra_doors_unlocked);
     update_interval: ${exit_poll_update_interval}
   - platform: template
     name: "Total doors open"
@@ -179,7 +192,8 @@ sensor:
     internal: true
     lambda: |-
       return id(section_1_doors_open).state + id(section_2_doors_open).state +
-             id(section_3_doors_open).state + id(section_4_doors_open).state;
+             id(section_3_doors_open).state + id(section_4_doors_open).state +
+             id(extra_doors_open);
     update_interval: ${exit_poll_update_interval}
   - platform: template
     name: "Total AV on"

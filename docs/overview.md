@@ -12,20 +12,24 @@ WS2812 LED strip.
 ## Files
 
 - `packages/exit-poll.yaml`: HA counts, totals, System Status (no UI).
+- `packages/exit-poll-extras.yaml`: HA Back Yard/Bus door counts, message
+  line, per-area issue lists (no UI; LVGL screen only).
 - `packages/exit-poll-leds.yaml`: LED strip status color and overrides.
-- `packages/exit-poll-lcars-320x480.yaml`: LCARS screen, SPI mipi_spi.
-- `packages/exit-poll-lvgl-480x800.yaml`: LCARS screen, LVGL portrait.
+- `packages/exit-poll-panel-320x480.yaml`: control panel screen, SPI mipi_spi.
+- `packages/exit-poll-lvgl-480x800.yaml`: control panel screen, LVGL
+  portrait: message line, doors and locks per area, tap for details; its
+  area and row widgets are in `exit-poll-lvgl-480x800/`.
 - `packages/appliances.yaml`: HA appliance remaining-time sensors.
 - `packages/appliances-grid-480x320.yaml`: five-appliance grid screen.
 - `packages/appliances-2-line-480x320.yaml`: washer/dryer two-row screen.
-- `packages/assets/`: fonts and LCARS PNGs.
+- `packages/assets/`: fonts and control panel PNGs.
 - `examples/*.yaml`: one per board; all board/pin choices. ESP32 and S3
   only (no C3 board in this project).
 - `examples/common/base.yaml`: project, network, recovery, SNTP clock.
 - `examples/common/hosyond-4in-cyd-board.yaml`: Hosyond board, shared by
   two examples.
 - `examples/local-*.yaml`: personal device configs, gitignored.
-- `pcb/`, `case/`, `lcars/`: hardware and art sources, not ESPHome.
+- `pcb/`, `case/`, `panel-art/`: hardware and art sources, not ESPHome.
 
 ## Required by packages
 

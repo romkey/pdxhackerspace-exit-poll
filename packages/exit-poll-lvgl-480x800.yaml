@@ -1,50 +1,90 @@
-# User interface package: the LCARS-styled Exit Poll screen in LVGL for a
-# 480x800 portrait panel (an 800x480 panel rotated by LVGL).
+# User interface package: the Exit Poll screen in LVGL for a 480x800 portrait
+# panel (an 800x480 panel rotated by LVGL).
 #
-# Look: black background, amber rounded header bar (title + clock + a black
-# status "chip" holding the wifi / wireguard icons), four section panels each
-# with a colored LCARS spine/tab (section number) and four rounded "pill" status
-# bars (Doors / Locks / AV / Water), plus a decorative bottom accent bar. Bars
-# are green when 0, red when >0, gray when unknown - mirroring the SPI LCARS
-# display's semantics.
+# Look: a retro-futuristic control panel on black. A blue elbow sweeps across
+# the top holding the clock, broken by a black window for the Wi-Fi and
+# WireGuard icons. Under it is a message line whose text and colors come from
+# Home Assistant, then a 2x3 grid of areas (sections 1-4, Back Yard, Bus),
+# each an arched blue header over Doors and Locks bars with the count in a
+# black window and a rounded end cap. Bars are green when 0, red when above 0
+# and gray when unknown. All of it is drawn with LVGL shapes, not images.
+#
+# Tapping a bar shows that area's issue list from Home Assistant (e.g. the
+# open doors in section 2) over the header and message line, so every bar
+# stays visible. It hides after a timeout or a tap on it; tapping another bar
+# restarts the timeout.
+#
+# AV and water counts aren't shown here, but still affect System Status.
+#
+# The areas and rows are in exit-poll-lvgl-480x800/.
 #
 # LVGL owns the rotation (rotation: 90), which also rotates the touchscreen
 # input, so the display component must NOT set a rotation. ESPHome LVGL
 # evaluates lambda/templated properties once at setup; the interval at the
 # bottom calls lvgl.widget.refresh every second to re-evaluate the clock,
-# status icons, bar colors and section counts.
+# status icons, bar colors, counts and details. The message line is
+# refreshed only when it changes, so a long message keeps scrolling.
 #
-# Requires: exit-poll.yaml, wifi id wifi_id, time id canonical_time, an
-# 800x480 display and a touchscreen declared by the example.
+# Requires: exit-poll.yaml, exit-poll-extras.yaml, wifi id wifi_id, time id
+# canonical_time, an 800x480 display and a touchscreen declared by the
+# example.
 #
 # Substitutions:
 #   exit_poll_lvgl_display_id      display id (default main_display)
 #   exit_poll_lvgl_touchscreen_id  touchscreen id (default touchscreen0)
+#   exit_poll_lvgl_details_timeout how long a tapped list stays up (default 15s)
 #   exit_poll_assets               directory holding fonts/, relative to the
 #                                  device config (default ../packages/assets)
 
 substitutions:
   exit_poll_lvgl_display_id: main_display
   exit_poll_lvgl_touchscreen_id: touchscreen0
+  exit_poll_lvgl_details_timeout: 15s
   exit_poll_assets: ../packages/assets
 
 font:
   - file: '${exit_poll_assets}/fonts/B612-Regular.ttf'
-    id: font_12pt
-    size: 12
-  - file: '${exit_poll_assets}/fonts/B612-Regular.ttf'
     id: font_20pt
     size: 20
+    bpp: 4  # smooth edges
+  - file: '${exit_poll_assets}/fonts/B612-Regular.ttf'
+    id: font_28pt
+    size: 28
+    bpp: 4  # smooth edges
   - file: '${exit_poll_assets}/fonts/B612-Regular.ttf'
     id: font_40pt
     size: 40
+    bpp: 4  # smooth edges
   - file: '${exit_poll_assets}/fonts/MaterialIcons-Regular.ttf'
     id: font_icons
-    size: 22
+    size: 36
+    bpp: 4  # smooth edges
     glyphs:
       - "\U0000E63E"  # wifi
       - "\U0000E648"  # no-wifi
       - "\U0000E0DB"  # vpn_lock
+
+globals:
+  # Which list the details panel shows: area * 2 + (0 doors open,
+  # 1 doors unlocked), areas 0..3 = sections 1..4, 4 = Back Yard, 5 = Bus.
+  - id: exit_poll_details_index
+    type: int
+    restore_value: false
+    initial_value: '0'
+
+script:
+  # Show list number idx (see exit_poll_details_index) in the details panel,
+  # then hide it. mode: restart, so a new tap restarts the timeout.
+  - id: exit_poll_show_details
+    mode: restart
+    parameters:
+      idx: int
+    then:
+      - lambda: id(exit_poll_details_index) = idx;
+      - lvgl.widget.refresh: lbl_details
+      - lvgl.widget.show: details_panel
+      - delay: ${exit_poll_lvgl_details_timeout}
+      - lvgl.widget.hide: details_panel
 
 lvgl:
   displays:
@@ -52,499 +92,322 @@ lvgl:
   touchscreens:
     - touchscreen_id: ${exit_poll_lvgl_touchscreen_id}
   rotation: 90
-  default_font: font_20pt
+  default_font: font_28pt
   bg_color: 0x000000
 
   style_definitions:
-    - id: lcars_pill
-      radius: 32
-      pad_left: 18
-      pad_right: 18
+    # Square, borderless color block
+    - id: panel_solid
+      radius: 0
       border_width: 0
+      pad_all: 0
       bg_opa: COVER
-    - id: lcars_tab
-      radius: 14
+    # Invisible container, used to position and clip its children
+    - id: panel_clear
+      radius: 0
       border_width: 0
-      bg_opa: COVER
-    - id: black_text
-      text_font: font_20pt
-      text_color: 0x000000
+      pad_all: 0
+      bg_opa: TRANSP
 
   pages:
     - id: main_page
       bg_color: 0x000000
       bg_opa: COVER
       pad_all: 0
+      scrollable: false
       widgets:
-        # ---------------- Header bar (amber LCARS elbow) ----------------
+        # ---------------- Header elbow ----------------
+        # A blue shape with a black one over its inside corner. Both overhang
+        # the clipping parent so only their top left corners are round.
         - obj:
-            align: TOP_MID
+            styles: panel_clear
+            scrollable: false
+            x: 6
             y: 6
-            width: 464
-            height: 54
-            radius: 27
-            border_width: 0
-            bg_color: 0xFF9900
-            bg_opa: COVER
-            pad_all: 0
+            width: 352
+            height: 112
             widgets:
-              - label:
-                  text: "EXIT POLL"
-                  styles: black_text
-                  align: LEFT_MID
-                  x: 26
+              - obj:
+                  styles: panel_solid
+                  scrollable: false
+                  x: 0
+                  y: 0
+                  width: 440
+                  height: 200
+                  radius: 88
+                  bg_color: 0x4F86FF
+              - obj:
+                  styles: panel_solid
+                  scrollable: false
+                  x: 84
+                  y: 60
+                  width: 308
+                  height: 92
+                  radius: 40
+                  bg_color: 0x000000
               - label:
                   id: lbl_time
-                  styles: black_text
-                  align: CENTER
+                  text_font: font_40pt
+                  text_color: 0x000000
+                  align: TOP_RIGHT
+                  x: -14
+                  y: 6
                   text: !lambda |-
                     auto t = id(canonical_time).now();
                     if (!t.is_valid()) return std::string("--:--:--");
                     return t.strftime("%H:%M:%S");
-              # Status chip: black rounded panel so the colored icons pop
+
+        # Status icons, in the gap between the elbow and its end cap
+        - obj:
+            styles: panel_clear
+            scrollable: false
+            x: 358
+            y: 6
+            width: 86
+            height: 60
+            layout:
+              type: flex
+              flex_flow: ROW
+              flex_align_main: CENTER
+              flex_align_cross: CENTER
+              flex_align_track: CENTER
+              pad_column: 4
+            widgets:
+              - label:
+                  id: lbl_wg
+                  text_font: font_icons
+                  text: !lambda |-
+                    if (!id(wireguard_present)) return std::string("");
+                    return std::string("\U0000E0DB");
+                  text_color: !lambda |-
+                    return id(wireguard_connected) ? lv_color_hex(0x2FB84C)
+                                                   : lv_color_hex(0xF04438);
+              - label:
+                  id: lbl_wifi
+                  text_font: font_icons
+                  text: !lambda |-
+                    return id(wifi_id).is_connected() ? std::string("\U0000E63E")
+                                                      : std::string("\U0000E648");
+                  text_color: !lambda |-
+                    return id(wifi_id).is_connected() ? lv_color_hex(0x2FB84C)
+                                                      : lv_color_hex(0xF04438);
+
+        # End cap
+        - obj:
+            styles: panel_clear
+            scrollable: false
+            x: 444
+            y: 6
+            width: 30
+            height: 60
+            widgets:
               - obj:
-                  align: RIGHT_MID
-                  x: -8
-                  width: 118
-                  height: 40
-                  radius: 20
-                  border_width: 0
-                  bg_color: 0x000000
-                  bg_opa: COVER
-                  pad_all: 0
+                  styles: panel_solid
+                  scrollable: false
+                  x: -30
+                  y: 0
+                  width: 60
+                  height: 60
+                  radius: 30
+                  bg_color: 0x4F86FF
+
+        - label:
+            text: "EXIT POLL"
+            text_color: 0x4F86FF
+            align: TOP_RIGHT
+            x: -8
+            y: 76
+
+        # ---------------- Message line (text and colors from HA) ----------------
+        # A message wider than the bar scrolls. Unknown or unavailable shows
+        # nothing; a color that isn't 6 hex digits falls back to black / blue.
+        - obj:
+            styles: panel_clear
+            scrollable: false
+            x: 6
+            y: 124
+            width: 468
+            height: 44
+            widgets:
+              - obj:
+                  id: message_bar
+                  styles: panel_solid
+                  scrollable: false
+                  x: -22
+                  y: 0
+                  width: 490
+                  height: 44
+                  radius: 22
+                  bg_color: !lambda |-
+                    std::string s = id(exit_poll_message_background).state;
+                    if (!s.empty() && s[0] == '#') s.erase(0, 1);
+                    char *end = nullptr;
+                    uint32_t v = strtoul(s.c_str(), &end, 16);
+                    if (s.size() != 6 || *end != '\0') return lv_color_hex(0x000000);
+                    return lv_color_hex(v);
                   widgets:
                     - label:
-                        id: lbl_wg
+                        id: lbl_message
                         align: LEFT_MID
-                        x: 14
-                        text_font: font_icons
+                        x: 34
+                        width: 434
+                        pad_bottom: 4  # room for descenders, which the label clips
+                        long_mode: SCROLL_CIRCULAR
+                        text_align: CENTER
                         text: !lambda |-
-                          if (!id(wireguard_present)) return std::string("");
-                          return std::string("\U0000E0DB");
+                          std::string s = id(exit_poll_message).state;
+                          if (s == "unknown" || s == "unavailable") return std::string("");
+                          return s;
                         text_color: !lambda |-
-                          return id(wireguard_connected) ? lv_color_hex(0x00CC00)
-                                                         : lv_color_hex(0xCC0000);
-                    - label:
-                        id: lbl_wifi
-                        align: RIGHT_MID
-                        x: -14
-                        text_font: font_icons
-                        text: !lambda |-
-                          return id(wifi_id).is_connected() ? std::string("\U0000E63E")
-                                                            : std::string("\U0000E648");
-                        text_color: !lambda |-
-                          return id(wifi_id).is_connected() ? lv_color_hex(0x00CC00)
-                                                            : lv_color_hex(0xCC0000);
+                          std::string s = id(exit_poll_message_color).state;
+                          if (!s.empty() && s[0] == '#') s.erase(0, 1);
+                          char *end = nullptr;
+                          uint32_t v = strtoul(s.c_str(), &end, 16);
+                          if (s.size() != 6 || *end != '\0') return lv_color_hex(0x4F86FF);
+                          return lv_color_hex(v);
 
-        # ================= Section 1 (orange) =================
-        - obj:
-            styles: lcars_tab
-            align: TOP_LEFT
-            x: 8
-            y: 68
-            width: 44
-            height: 344
-            bg_color: 0xFF9900
-            pad_all: 0
-            widgets:
-              - label: {text: "SEC", align: TOP_MID, y: 14, text_font: font_12pt, text_color: 0x000000}
-              - label: {text: "1", align: TOP_MID, y: 40, text_font: font_40pt, text_color: 0x000000}
-        - obj:
-            id: b1d
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 60
-            y: 74
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_1_doors_open).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "Doors", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v1d
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_1_doors_open).state], if_nan: "--"}
-        - obj:
-            id: b1l
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 60
-            y: 158
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_1_doors_unlocked).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "Locks", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v1l
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_1_doors_unlocked).state], if_nan: "--"}
-        - obj:
-            id: b1a
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 60
-            y: 242
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_1_av_on).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "AV", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v1a
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_1_av_on).state], if_nan: "--"}
-        - obj:
-            id: b1w
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 60
-            y: 326
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_1_water_running).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "Water", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v1w
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_1_water_running).state], if_nan: "--"}
+        # ---------------- Areas ----------------
+        - !include
+          file: exit-poll-lvgl-480x800/area.yaml
+          vars: {key: 1, title: Sec 1, area: section_1, x: 6, y: 176, open_idx: 0, unlocked_idx: 1}
+        - !include
+          file: exit-poll-lvgl-480x800/area.yaml
+          vars: {key: 2, title: Sec 2, area: section_2, x: 244, y: 176, open_idx: 2, unlocked_idx: 3}
+        - !include
+          file: exit-poll-lvgl-480x800/area.yaml
+          vars: {key: 3, title: Sec 3, area: section_3, x: 6, y: 384, open_idx: 4, unlocked_idx: 5}
+        - !include
+          file: exit-poll-lvgl-480x800/area.yaml
+          vars: {key: 4, title: Sec 4, area: section_4, x: 244, y: 384, open_idx: 6, unlocked_idx: 7}
+        - !include
+          file: exit-poll-lvgl-480x800/area.yaml
+          vars: {key: "y", title: Back Yard, area: back_yard, x: 6, y: 592, open_idx: 8, unlocked_idx: 9}
+        - !include
+          file: exit-poll-lvgl-480x800/area.yaml
+          vars: {key: b, title: Bus, area: bus, x: 244, y: 592, open_idx: 10, unlocked_idx: 11}
 
-        # ================= Section 2 (lilac) =================
+        # ---------------- Details: the list for a tapped bar ----------------
+        # Covers the header and message line; hidden until a bar is tapped.
         - obj:
-            styles: lcars_tab
-            align: TOP_LEFT
-            x: 244
-            y: 68
-            width: 44
-            height: 344
-            bg_color: 0xCC99FF
-            pad_all: 0
-            widgets:
-              - label: {text: "SEC", align: TOP_MID, y: 14, text_font: font_12pt, text_color: 0x000000}
-              - label: {text: "2", align: TOP_MID, y: 40, text_font: font_40pt, text_color: 0x000000}
-        - obj:
-            id: b2d
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 296
-            y: 74
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_2_doors_open).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "Doors", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v2d
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_2_doors_open).state], if_nan: "--"}
-        - obj:
-            id: b2l
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 296
-            y: 158
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_2_doors_unlocked).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "Locks", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v2l
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_2_doors_unlocked).state], if_nan: "--"}
-        - obj:
-            id: b2a
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 296
-            y: 242
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_2_av_on).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "AV", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v2a
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_2_av_on).state], if_nan: "--"}
-        - obj:
-            id: b2w
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 296
-            y: 326
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_2_water_running).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "Water", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v2w
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_2_water_running).state], if_nan: "--"}
-
-        # ================= Section 3 (sky) =================
-        - obj:
-            styles: lcars_tab
-            align: TOP_LEFT
-            x: 8
-            y: 420
-            width: 44
-            height: 344
-            bg_color: 0x99CCFF
-            pad_all: 0
-            widgets:
-              - label: {text: "SEC", align: TOP_MID, y: 14, text_font: font_12pt, text_color: 0x000000}
-              - label: {text: "3", align: TOP_MID, y: 40, text_font: font_40pt, text_color: 0x000000}
-        - obj:
-            id: b3d
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 60
-            y: 426
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_3_doors_open).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "Doors", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v3d
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_3_doors_open).state], if_nan: "--"}
-        - obj:
-            id: b3l
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 60
-            y: 510
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_3_doors_unlocked).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "Locks", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v3l
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_3_doors_unlocked).state], if_nan: "--"}
-        - obj:
-            id: b3a
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 60
-            y: 594
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_3_av_on).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "AV", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v3a
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_3_av_on).state], if_nan: "--"}
-        - obj:
-            id: b3w
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 60
-            y: 678
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_3_water_running).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "Water", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v3w
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_3_water_running).state], if_nan: "--"}
-
-        # ================= Section 4 (butterscotch) =================
-        - obj:
-            styles: lcars_tab
-            align: TOP_LEFT
-            x: 244
-            y: 420
-            width: 44
-            height: 344
-            bg_color: 0xFFCC66
-            pad_all: 0
-            widgets:
-              - label: {text: "SEC", align: TOP_MID, y: 14, text_font: font_12pt, text_color: 0x000000}
-              - label: {text: "4", align: TOP_MID, y: 40, text_font: font_40pt, text_color: 0x000000}
-        - obj:
-            id: b4d
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 296
-            y: 426
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_4_doors_open).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "Doors", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v4d
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_4_doors_open).state], if_nan: "--"}
-        - obj:
-            id: b4l
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 296
-            y: 510
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_4_doors_unlocked).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "Locks", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v4l
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_4_doors_unlocked).state], if_nan: "--"}
-        - obj:
-            id: b4a
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 296
-            y: 594
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_4_av_on).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "AV", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v4a
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_4_av_on).state], if_nan: "--"}
-        - obj:
-            id: b4w
-            styles: lcars_pill
-            align: TOP_LEFT
-            x: 296
-            y: 678
-            width: 176
-            height: 64
-            bg_color: !lambda |-
-              float v = id(section_4_water_running).state;
-              return std::isnan(v) ? lv_color_hex(0x666688)
-                                   : (v == 0 ? lv_color_hex(0x88cc88) : lv_color_hex(0xcc6666));
-            widgets:
-              - label: {text: "Water", styles: black_text, align: LEFT_MID}
-              - label:
-                  id: v4w
-                  styles: black_text
-                  align: RIGHT_MID
-                  text: {format: "%.0f", args: [id(section_4_water_running).state], if_nan: "--"}
-
-        # ---------------- Bottom accent bar ----------------
-        - obj:
-            align: TOP_MID
-            y: 772
-            width: 464
-            height: 18
-            radius: 9
-            border_width: 0
-            bg_color: 0xCC99FF
+            id: details_panel
+            hidden: true
+            x: 6
+            y: 6
+            width: 468
+            height: 162
+            radius: 0  # round corners would show the header behind
+            border_width: 3
+            border_color: 0x4F86FF
+            bg_color: 0x000000
             bg_opa: COVER
+            pad_all: 10
+            # Tapping the panel hides it early.
+            on_click:
+              - script.stop: exit_poll_show_details
+              - lvgl.widget.hide: details_panel
+            widgets:
+              - label:
+                  id: lbl_details
+                  align: TOP_LEFT
+                  width: 442
+                  long_mode: WRAP
+                  text_font: font_20pt
+                  text_color: 0xFFFFFF
+                  text: !lambda |-
+                    static const char *const areas[] = {
+                      "SECTION 1", "SECTION 2", "SECTION 3", "SECTION 4", "BACK YARD", "BUS"};
+                    int which = id(exit_poll_details_index);
+                    if (which < 0 || which > 11) which = 0;
+                    std::string s;
+                    switch (which) {
+                      case 0:
+                        s = id(list_section_1_doors_open).state;
+                        break;
+                      case 1:
+                        s = id(list_section_1_doors_unlocked).state;
+                        break;
+                      case 2:
+                        s = id(list_section_2_doors_open).state;
+                        break;
+                      case 3:
+                        s = id(list_section_2_doors_unlocked).state;
+                        break;
+                      case 4:
+                        s = id(list_section_3_doors_open).state;
+                        break;
+                      case 5:
+                        s = id(list_section_3_doors_unlocked).state;
+                        break;
+                      case 6:
+                        s = id(list_section_4_doors_open).state;
+                        break;
+                      case 7:
+                        s = id(list_section_4_doors_unlocked).state;
+                        break;
+                      case 8:
+                        s = id(list_back_yard_doors_open).state;
+                        break;
+                      case 9:
+                        s = id(list_back_yard_doors_unlocked).state;
+                        break;
+                      case 10:
+                        s = id(list_bus_doors_open).state;
+                        break;
+                      case 11:
+                        s = id(list_bus_doors_unlocked).state;
+                        break;
+                    }
+                    if (s == "unknown" || s == "unavailable") s = "No list from Home Assistant";
+                    return std::string(areas[which / 2]) +
+                           (which % 2 == 0 ? " DOORS OPEN\n" : " DOORS UNLOCKED\n") + s;
 
-# Re-evaluate all templated widget properties once a second so the clock,
-# status icons and section bars stay current.
 interval:
+  # Re-evaluate templated widget properties once a second so the clock,
+  # status icons, bars and details stay current.
   - interval: 1s
     then:
       - lvgl.widget.refresh:
           - lbl_time
           - lbl_wifi
           - lbl_wg
+          - lbl_details
           - b1d
           - v1d
           - b1l
           - v1l
-          - b1a
-          - v1a
-          - b1w
-          - v1w
           - b2d
           - v2d
           - b2l
           - v2l
-          - b2a
-          - v2a
-          - b2w
-          - v2w
           - b3d
           - v3d
           - b3l
           - v3l
-          - b3a
-          - v3a
-          - b3w
-          - v3w
           - b4d
           - v4d
           - b4l
           - v4l
-          - b4a
-          - v4a
-          - b4w
-          - v4w
+          - byd
+          - vyd
+          - byl
+          - vyl
+          - bbd
+          - vbd
+          - bbl
+          - vbl
+      # Refresh the message line only when it changes: setting a label's text
+      # restarts its scrolling.
+      - if:
+          condition:
+            lambda: |-
+              static std::string last;
+              std::string cur = id(exit_poll_message).state + '\x1f' +
+                                id(exit_poll_message_background).state + '\x1f' +
+                                id(exit_poll_message_color).state;
+              if (cur == last) return false;
+              last = cur;
+              return true;
+          then:
+            - lvgl.widget.refresh:
+                - message_bar
+                - lbl_message

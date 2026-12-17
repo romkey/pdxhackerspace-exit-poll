@@ -23,7 +23,9 @@ running, 4 a door open or unlocked. Also a **Current Time** text sensor and
 
 **Provides:** `section_N_doors_open`, `section_N_doors_unlocked`,
 `section_N_av_on`, `section_N_water_running` (N = 1..4), `total_*`,
-`system_status`, and the globals `wireguard_present` / `wireguard_connected`.
+`system_status`, and the globals `wireguard_present` / `wireguard_connected`
+and `extra_doors_open` / `extra_doors_unlocked` (default 0, added into the
+door totals; `exit-poll-extras.yaml` sets them).
 
 | Substitution | Default | Meaning |
 |--------------|---------|---------|
@@ -56,6 +58,61 @@ packages:
   exit_poll: github://romkey/pdxhackerspace-exit-poll/packages/exit-poll.yaml@v0.4.0
 ```
 
+## `packages/exit-poll-extras.yaml`
+
+What the LVGL screen shows beyond the four sections, all read from Home
+Assistant:
+
+- **Back Yard** and **Bus** door counts (open, unlocked; no AV or water).
+  They are added into the door totals, so an open Back Yard door makes
+  System Status 4 and turns the LEDs red.
+- The **message line**: its text, background color and text color. Colors
+  are hex `#RRGGBB` or `RRGGBB`; anything else falls back to black
+  background and amber text. A long message scrolls.
+- An **issue list** per area and kind (doors open, doors unlocked), shown
+  when someone taps that Doors or Locks bar. The device shows the state as
+  it is, so Home Assistant writes the list and the "nothing open" text,
+  e.g. `Front, Loading dock` or `All closed`. A state is at most 255
+  characters.
+
+**Requires:** `exit-poll.yaml`.
+
+AREA below is `section_1` … `section_4`, `back_yard` or `bus`.
+
+| Substitution | Default | Meaning |
+|--------------|---------|---------|
+| `exit_poll_back_yard_doors_open_entity` | `sensor.total_back_yard_doors_open` | Back Yard open-door count |
+| `exit_poll_back_yard_doors_unlocked_entity` | `sensor.total_back_yard_doors_unlocked` | Back Yard unlocked-door count |
+| `exit_poll_bus_doors_open_entity` | `sensor.total_bus_doors_open` | Bus open-door count |
+| `exit_poll_bus_doors_unlocked_entity` | `sensor.total_bus_doors_unlocked` | Bus unlocked-door count |
+| `exit_poll_message_entity` | `sensor.exit_poll_message` | Message text |
+| `exit_poll_message_background_entity` | `sensor.exit_poll_message_background` | Message background color |
+| `exit_poll_message_color_entity` | `sensor.exit_poll_message_color` | Message text color |
+| `exit_poll_AREA_doors_open_list_entity` | `sensor.list_AREA_doors_open` | List shown on tapping AREA's Doors |
+| `exit_poll_AREA_doors_unlocked_list_entity` | `sensor.list_AREA_doors_unlocked` | List shown on tapping AREA's Locks |
+
+Any entity works, e.g. an `input_text` for the message:
+
+```yaml
+substitutions:
+  exit_poll_message_entity: input_text.exit_poll_message
+
+packages:
+  exit_poll_extras: github://romkey/pdxhackerspace-exit-poll/packages/exit-poll-extras.yaml@v0.4.0
+```
+
+A Home Assistant template sensor for a list:
+
+```yaml
+template:
+  - sensor:
+      - name: "List Section 2 Doors Open"
+        state: >
+          {% set open = expand('binary_sensor.section_2_doors')
+             | selectattr('state', 'eq', 'on') | map(attribute='name') | list %}
+          {{ open | join(', ') if open else 'All doors closed' }}
+```
+
 ## `packages/exit-poll-leds.yaml`
 
 An addressable LED strip showing System Status as a color, a master **LEDs**
@@ -79,29 +136,29 @@ packages:
   exit_poll_leds: github://romkey/pdxhackerspace-exit-poll/packages/exit-poll-leds.yaml@v0.4.0
 ```
 
-## `packages/exit-poll-lcars-320x480.yaml`
+## `packages/exit-poll-panel-320x480.yaml`
 
-The LCARS screen on a 320x480 portrait SPI panel (mipi_spi): clock, Wi-Fi and
+The control panel screen on a 320x480 portrait SPI panel (mipi_spi): clock, Wi-Fi and
 WireGuard icons, and each section's four counts.
 
 **Requires:** `exit-poll.yaml`, an `spi:` bus, and the pins below.
 
 | Substitution | Default | Meaning |
 |--------------|---------|---------|
-| `exit_poll_lcars_model` | (required) | mipi_spi model, e.g. `ILI9488`, `ST7796` |
-| `exit_poll_lcars_cs_pin` | (required) | Display CS |
-| `exit_poll_lcars_dc_pin` | (required) | Display DC |
-| `exit_poll_lcars_reset_pin` | (required) | Display reset |
-| `exit_poll_lcars_color_depth` | `16` | `8` on boards without PSRAM |
-| `exit_poll_lcars_spi_id` | `spi_bus` | spi bus id |
+| `exit_poll_panel_model` | (required) | mipi_spi model, e.g. `ILI9488`, `ST7796` |
+| `exit_poll_panel_cs_pin` | (required) | Display CS |
+| `exit_poll_panel_dc_pin` | (required) | Display DC |
+| `exit_poll_panel_reset_pin` | (required) | Display reset |
+| `exit_poll_panel_color_depth` | `16` | `8` on boards without PSRAM |
+| `exit_poll_panel_spi_id` | `spi_bus` | spi bus id |
 | `exit_poll_assets` | `../packages/assets` | Fonts and images directory |
 
 ```yaml
 substitutions:
-  exit_poll_lcars_model: ILI9488
-  exit_poll_lcars_cs_pin: GPIO2
-  exit_poll_lcars_dc_pin: GPIO4
-  exit_poll_lcars_reset_pin: GPIO3
+  exit_poll_panel_model: ILI9488
+  exit_poll_panel_cs_pin: GPIO2
+  exit_poll_panel_dc_pin: GPIO4
+  exit_poll_panel_reset_pin: GPIO3
 
 spi:
   id: spi_bus
@@ -110,21 +167,30 @@ spi:
   miso_pin: GPIO8
 
 packages:
-  exit_poll_lcars: github://romkey/pdxhackerspace-exit-poll/packages/exit-poll-lcars-320x480.yaml@v0.4.0
+  exit_poll_panel: github://romkey/pdxhackerspace-exit-poll/packages/exit-poll-panel-320x480.yaml@v0.4.0
 ```
 
 ## `packages/exit-poll-lvgl-480x800.yaml`
 
-The LCARS screen in LVGL for an 800x480 panel rotated to 480x800 portrait.
-LVGL does the rotation (it also rotates touch), so the display must not set
-one.
+A retro-futuristic control panel screen in LVGL for an 800x480 panel rotated
+to 480x800 portrait. LVGL does the rotation (it also rotates touch), so the
+display must not set one.
 
-**Requires:** `exit-poll.yaml`, an 800x480 display and a touchscreen.
+Top to bottom: header with clock and Wi-Fi/WireGuard icons, the message
+line, then sections 1–4, Back Yard and Bus, each with Doors and Locks bars
+(green at 0, red above 0, gray when unknown). AV and water counts aren't
+shown, but still affect System Status. Tapping a bar shows that area's
+issue list over the header and message line until the timeout or a tap on the panel; a
+new tap on a bar restarts the timeout.
+
+**Requires:** `exit-poll.yaml`, `exit-poll-extras.yaml`, an 800x480 display
+and a touchscreen.
 
 | Substitution | Default | Meaning |
 |--------------|---------|---------|
 | `exit_poll_lvgl_display_id` | `main_display` | Display id |
 | `exit_poll_lvgl_touchscreen_id` | `touchscreen0` | Touchscreen id |
+| `exit_poll_lvgl_details_timeout` | `15s` | How long a tapped list stays up |
 | `exit_poll_assets` | `../packages/assets` | Fonts directory |
 
 ```yaml

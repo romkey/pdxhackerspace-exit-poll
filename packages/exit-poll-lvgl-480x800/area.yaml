@@ -1,0 +1,44 @@
+# One area (a section, Back Yard or Bus), included by
+# ../exit-poll-lvgl-480x800.yaml: an arched header over two status rows.
+#
+# Vars: key (widget id suffix), title, area (sensor id prefix), x, y,
+#       open_idx, unlocked_idx (issue lists, see exit_poll_details_index)
+obj:
+  styles: panel_clear
+  scrollable: false
+  x: ${x}
+  y: ${y}
+  width: 230
+  height: 198
+  widgets:
+    # Header. The arch overhangs its clipping parent to the right and below,
+    # so only the top left corner is round.
+    - obj:
+        styles: panel_clear
+        scrollable: false
+        x: 0
+        y: 0
+        width: 230
+        height: 54
+        widgets:
+          - obj:
+              styles: panel_solid
+              scrollable: false
+              x: 0
+              y: 0
+              width: 274
+              height: 98
+              radius: 44
+              bg_color: 0x4F86FF
+          - label:
+              text: ${title}
+              text_font: font_40pt
+              text_color: 0x000000
+              align: RIGHT_MID
+              x: -14
+    - !include
+      file: row.yaml
+      vars: {key: "${key}d", y: 58, label: Doors, sensor_id: "${area}_doors_open", idx: "${open_idx}"}
+    - !include
+      file: row.yaml
+      vars: {key: "${key}l", y: 130, label: Locks, sensor_id: "${area}_doors_unlocked", idx: "${unlocked_idx}"}

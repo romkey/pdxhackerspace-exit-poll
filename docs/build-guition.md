@@ -58,8 +58,9 @@ J1 pins:
 
 ## 4. Check it
 
-1. The screen comes up in portrait and shows the LCARS layout.
-2. Touch responds.
+1. The screen comes up in portrait and shows the clock in a blue header
+   above six areas (sections 1-4, Back Yard and Bus) of colored bars.
+2. Touch responds: tapping a Doors or Locks bar shows its list at the top.
 3. The LEDs turn green once Home Assistant connects. Orange means no
    Wi-Fi, blue means no Home Assistant.
 4. In HA, the **Display Backlight** light dims the screen.
