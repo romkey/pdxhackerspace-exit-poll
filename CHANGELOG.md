@@ -15,12 +15,18 @@ All notable changes to this project are documented here. The format follows
   `packages/*.yaml`.
 - **Breaking:** substitutions renamed with their package's prefix
   (`led_data_pin` → `exit_poll_leds_pin`, `display_model` →
-  `exit_poll_lcars_model` or `appliances_display_model`, etc.); bus pins
+  `exit_poll_panel_model` or `appliances_display_model`, etc.); bus pins
   are now set directly in the examples.
 - **Breaking:** OTA uses encryption with the API key instead of a password;
   secrets renamed (`api_key` → `api_encryption_key`, `wifi_ap_password` →
   `fallback_ap_password`) and `web_server_username`/`web_server_password`
   added.
+- **Breaking:** the 320x480 screen is `packages/exit-poll-panel-320x480.yaml`,
+  with `exit_poll_panel_*` substitutions and `panel-*.png` images; its source
+  art is in `panel-art/`.
+- Redesigned the Guition 5" screen: a sweeping header, arched section
+  headers and bars with rounded end caps, in larger, smoother type. It no longer
+  shows AV and water, which still count toward System Status.
 - The web server requires a password and no longer accepts firmware uploads.
 - TinyS3 and TinyPICO examples use esp-idf instead of Arduino.
 - esphome-lib packages pinned to v0.2.0 instead of `main`.
@@ -28,6 +34,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Guition LVGL screen: Back Yard and Bus areas (doors open and unlocked
+  only), a message line under the header whose text and colors come from
+  Home Assistant, and tapping a Doors or Locks bar shows that area's issue
+  list from Home Assistant for 15 seconds. New `packages/exit-poll-extras.yaml`
+  reads them; Back Yard and Bus door counts count toward System Status.
 - Home Assistant entity ids for every count are substitutions.
 - Examples for the Hosyond board with the appliance display and for the
   Guition board with logs on its USB port.

@@ -24,23 +24,24 @@ doing. The repo also holds a sibling project, an appliance countdown display
 | Path | What it is |
 |------|------------|
 | [`packages/exit-poll.yaml`](packages/exit-poll.yaml) | Reads the 16 per-section counts from Home Assistant, totals them and publishes a System Status (0 good … 4 urgent) |
+| [`packages/exit-poll-extras.yaml`](packages/exit-poll-extras.yaml) | Reads the Back Yard and Bus door counts, the message line and the per-area issue lists from Home Assistant (used by the LVGL screen) |
 | [`packages/exit-poll-leds.yaml`](packages/exit-poll-leds.yaml) | LED strip showing the status as a color, with switches and buttons to override it |
-| [`packages/exit-poll-lcars-320x480.yaml`](packages/exit-poll-lcars-320x480.yaml) | LCARS-style screen for a 320x480 SPI panel (mipi_spi) |
-| [`packages/exit-poll-lvgl-480x800.yaml`](packages/exit-poll-lvgl-480x800.yaml) | LCARS-style LVGL screen for a 480x800 (portrait) panel |
+| [`packages/exit-poll-panel-320x480.yaml`](packages/exit-poll-panel-320x480.yaml) | Retro-futuristic control panel screen for a 320x480 SPI panel (mipi_spi) |
+| [`packages/exit-poll-lvgl-480x800.yaml`](packages/exit-poll-lvgl-480x800.yaml) | Retro-futuristic control panel LVGL screen for a 480x800 (portrait) panel |
 | [`packages/appliances.yaml`](packages/appliances.yaml) | Reads appliance remaining-time sensors from Home Assistant |
 | [`packages/appliances-grid-480x320.yaml`](packages/appliances-grid-480x320.yaml) | 3x2 grid of five appliances plus a clock, 480x320 SPI panel |
 | [`packages/appliances-2-line-480x320.yaml`](packages/appliances-2-line-480x320.yaml) | Clock plus washer and dryer in two large rows, 480x320 SPI panel |
-| `packages/assets/` | Fonts and LCARS images the display packages use |
+| `packages/assets/` | Fonts and control panel images the display packages use |
 | [`examples/tinys3.yaml`](examples/tinys3.yaml) | Exit Poll on a TinyS3 (ESP32-S3) and the Exit Poll PCB, ILI9488 panel |
 | [`examples/hosyond-4in-cyd.yaml`](examples/hosyond-4in-cyd.yaml) | Exit Poll on a Hosyond 4" ESP32 display (ESP32, ST7796) |
-| [`examples/guition-8048s550.yaml`](examples/guition-8048s550.yaml) | Exit Poll on a Guition 5" ESP32-S3 display, LVGL |
+| [`examples/guition-8048s550.yaml`](examples/guition-8048s550.yaml) | Exit Poll on a Guition 5" ESP32-S3 display, LVGL, with Back Yard and Bus, a message line and tap-for-details |
 | [`examples/tinypico-appliances.yaml`](examples/tinypico-appliances.yaml) | Appliance grid on a TinyPICO (ESP32) |
 | [`examples/hosyond-4in-cyd-appliances.yaml`](examples/hosyond-4in-cyd-appliances.yaml) | Two-line appliance display on the Hosyond 4" board |
 | `examples/common/` | Settings shared by all examples, and the Hosyond board |
 | [`docs/configuration.md`](docs/configuration.md) | Every package's requirements and substitutions |
 | `pcb/` | KiCad files for the TinyS3 carrier PCB |
 | `case/` | OpenSCAD and STL files for the 4" case |
-| `lcars/` | Source art for the LCARS images |
+| `panel-art/` | Source art for the control panel images |
 
 The examples cover ESP32 and ESP32-S3. There is no ESP32-C3 example: none
 of the boards this project runs on uses one.
@@ -178,7 +179,7 @@ substitutions:
 packages:
   exit_poll: github://romkey/pdxhackerspace-exit-poll/packages/exit-poll.yaml@v0.4.0
   exit_poll_leds: github://romkey/pdxhackerspace-exit-poll/packages/exit-poll-leds.yaml@v0.4.0
-  exit_poll_lcars: github://romkey/pdxhackerspace-exit-poll/packages/exit-poll-lcars-320x480.yaml@v0.4.0
+  exit_poll_panel: github://romkey/pdxhackerspace-exit-poll/packages/exit-poll-panel-320x480.yaml@v0.4.0
 ```
 
 ESPHome resolves font and image paths relative to your config, so copy

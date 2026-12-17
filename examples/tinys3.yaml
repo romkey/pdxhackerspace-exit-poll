@@ -8,12 +8,12 @@ substitutions:
   name: exit-poll-tinys3
   friendly_name: Exit Poll
   comment: Exit Poll on a TinyS3 and the Exit Poll PCB
-  exit_poll_lcars_model: ILI9488
-  exit_poll_lcars_cs_pin: GPIO2
-  exit_poll_lcars_dc_pin: GPIO4
-  exit_poll_lcars_reset_pin: GPIO3
+  exit_poll_panel_model: ILI9488
+  exit_poll_panel_cs_pin: GPIO2
+  exit_poll_panel_dc_pin: GPIO4
+  exit_poll_panel_reset_pin: GPIO3
   # Full 16-bit color (the TinyS3 has PSRAM)
-  exit_poll_lcars_color_depth: "16"
+  exit_poll_panel_color_depth: "16"
   exit_poll_leds_pin: GPIO7
 
 esp32:
@@ -50,4 +50,4 @@ packages:
   base: !include common/base.yaml
   exit_poll: !include ../packages/exit-poll.yaml
   exit_poll_leds: !include ../packages/exit-poll-leds.yaml
-  exit_poll_lcars: !include ../packages/exit-poll-lcars-320x480.yaml
+  exit_poll_panel: !include ../packages/exit-poll-panel-320x480.yaml

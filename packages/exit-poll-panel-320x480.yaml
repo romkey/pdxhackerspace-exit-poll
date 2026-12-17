@@ -1,25 +1,25 @@
-# User interface package: the LCARS-style Exit Poll screen on a 320x480
+# User interface package: the retro-futuristic Exit Poll screen on a 320x480
 # (portrait) SPI panel driven by mipi_spi. Shows the clock, Wi-Fi and
 # WireGuard status, and the four counts for each of the four sections:
 # green when 0, red when above 0, gray when unknown.
 #
 # Requires: exit-poll.yaml, wifi id wifi_id, time id canonical_time, an spi
-# bus (id given by exit_poll_lcars_spi_id), and the pin substitutions below
+# bus (id given by exit_poll_panel_spi_id), and the pin substitutions below
 # (no defaults; the example picks pins for its board).
 #
 # Substitutions:
-#   exit_poll_lcars_model        mipi_spi model, e.g. ILI9488 or ST7796 (required)
-#   exit_poll_lcars_dc_pin       display DC pin (required)
-#   exit_poll_lcars_cs_pin       display CS pin (required)
-#   exit_poll_lcars_reset_pin    display reset pin (required)
-#   exit_poll_lcars_color_depth  "16", or "8" on boards without PSRAM (default 16)
-#   exit_poll_lcars_spi_id       spi bus id (default spi_bus)
+#   exit_poll_panel_model        mipi_spi model, e.g. ILI9488 or ST7796 (required)
+#   exit_poll_panel_dc_pin       display DC pin (required)
+#   exit_poll_panel_cs_pin       display CS pin (required)
+#   exit_poll_panel_reset_pin    display reset pin (required)
+#   exit_poll_panel_color_depth  "16", or "8" on boards without PSRAM (default 16)
+#   exit_poll_panel_spi_id       spi bus id (default spi_bus)
 #   exit_poll_assets             directory holding fonts/ and images/, relative
 #                                to the device config (default ../packages/assets)
 
 substitutions:
-  exit_poll_lcars_color_depth: "16"
-  exit_poll_lcars_spi_id: spi_bus
+  exit_poll_panel_color_depth: "16"
+  exit_poll_panel_spi_id: spi_bus
   exit_poll_assets: ../packages/assets
 
 font:
@@ -75,50 +75,50 @@ color:
     blue: 100%
 
 image:
-  - file: "${exit_poll_assets}/images/lcars-blue.png"
-    id: lcars_blue
+  - file: "${exit_poll_assets}/images/panel-blue.png"
+    id: panel_blue
     type: RGB565
-  - file: "${exit_poll_assets}/images/lcars-red.png"
-    id: lcars_red
+  - file: "${exit_poll_assets}/images/panel-red.png"
+    id: panel_red
     type: RGB565
-  - file: "${exit_poll_assets}/images/lcars-green-bar.png"
-    id: lcars_green_bar
+  - file: "${exit_poll_assets}/images/panel-green-bar.png"
+    id: panel_green_bar
     type: RGB565
-  - file: "${exit_poll_assets}/images/lcars-red-bar.png"
-    id: lcars_red_bar
+  - file: "${exit_poll_assets}/images/panel-red-bar.png"
+    id: panel_red_bar
     type: RGB565
-  - file: "${exit_poll_assets}/images/lcars-gray-bar.png"
-    id: lcars_gray_bar
+  - file: "${exit_poll_assets}/images/panel-gray-bar.png"
+    id: panel_gray_bar
     type: RGB565
-  - file: "${exit_poll_assets}/images/lcars-blue-arc.png"
-    id: lcars_blue_arc
+  - file: "${exit_poll_assets}/images/panel-blue-arc.png"
+    id: panel_blue_arc
     type: RGB565
-  - file: "${exit_poll_assets}/images/lcars-red-arc.png"
-    id: lcars_red_arc
+  - file: "${exit_poll_assets}/images/panel-red-arc.png"
+    id: panel_red_arc
     type: RGB565
-  - file: "${exit_poll_assets}/images/lcars-top-arc.png"
-    id: lcars_top_arc
+  - file: "${exit_poll_assets}/images/panel-top-arc.png"
+    id: panel_top_arc
     type: RGB565
 
 display:
   # https://esphome.io/components/display/mipi_spi
   - platform: mipi_spi
-    spi_id: ${exit_poll_lcars_spi_id}
-    model: ${exit_poll_lcars_model}
-    dc_pin: ${exit_poll_lcars_dc_pin}
-    reset_pin: ${exit_poll_lcars_reset_pin}
-    cs_pin: ${exit_poll_lcars_cs_pin}
+    spi_id: ${exit_poll_panel_spi_id}
+    model: ${exit_poll_panel_model}
+    dc_pin: ${exit_poll_panel_dc_pin}
+    reset_pin: ${exit_poll_panel_reset_pin}
+    cs_pin: ${exit_poll_panel_cs_pin}
     data_rate: 40MHz
     rotation: 0
     invert_colors: false
-    color_depth: ${exit_poll_lcars_color_depth}
+    color_depth: ${exit_poll_panel_color_depth}
     lambda: |-
       static bool first_draw = 1;
 
       if(first_draw) {
         it.fill(id(my_black));
 
-        it.image(0, 0, id(lcars_top_arc));
+        it.image(0, 0, id(panel_top_arc));
       }
 
       auto time = id(canonical_time).now();
@@ -147,27 +147,27 @@ display:
         it.print(130, 8, id(font_20pt), id(my_red), "--:--:--");
       }
 
-      #define LCARS_TOP(sec_a, sec_b) \
-          it.image(0, row, id(lcars_blue_arc)); \
-          it.image(159, row, id(lcars_blue_arc)); \
+      #define PANEL_TOP(sec_a, sec_b) \
+          it.image(0, row, id(panel_blue_arc)); \
+          it.image(159, row, id(panel_blue_arc)); \
           it.print(150, row, id(font_40pt), id(my_black), TextAlign::TOP_RIGHT, sec_a); \
           it.print(310, row, id(font_40pt), id(my_black), TextAlign::TOP_RIGHT, sec_b); \
           row += 40;
 
-      #define LCARS_ROW(label, state1, state2) \
+      #define PANEL_ROW(label, state1, state2) \
           if(isnan(state1)) { \
-              it.image(0, row, id(lcars_gray_bar)); \
+              it.image(0, row, id(panel_gray_bar)); \
           } else if(state1 == 0) { \
-              it.image(0, row, id(lcars_green_bar)); \
+              it.image(0, row, id(panel_green_bar)); \
           } else { \
-              it.image(0, row, id(lcars_red_bar)); \
+              it.image(0, row, id(panel_red_bar)); \
           } \
           if(isnan(state2)) { \
-              it.image(159, row, id(lcars_gray_bar)); \
+              it.image(159, row, id(panel_gray_bar)); \
           } else if(state2 == 0) { \
-              it.image(159, row, id(lcars_green_bar)); \
+              it.image(159, row, id(panel_green_bar)); \
           } else { \
-              it.image(159, row, id(lcars_red_bar)); \
+              it.image(159, row, id(panel_red_bar)); \
           } \
           it.print(99, row, id(font_20pt), id(my_white), TextAlign::TOP_RIGHT, label); \
           it.print(258, row, id(font_20pt), id(my_white), TextAlign::TOP_RIGHT, label); \
@@ -180,16 +180,16 @@ display:
 
       auto row = 80;
 
-      LCARS_TOP("Sec 1", "Sec 2")
+      PANEL_TOP("Sec 1", "Sec 2")
 
-      LCARS_ROW("Doors", id(section_1_doors_open).state, id(section_2_doors_open).state)
-      LCARS_ROW("Locks", id(section_1_doors_unlocked).state, id(section_2_doors_unlocked).state)
-      LCARS_ROW("AV", id(section_1_av_on).state, id(section_2_av_on).state)
-      LCARS_ROW("Water", id(section_1_water_running).state, id(section_2_water_running).state)
+      PANEL_ROW("Doors", id(section_1_doors_open).state, id(section_2_doors_open).state)
+      PANEL_ROW("Locks", id(section_1_doors_unlocked).state, id(section_2_doors_unlocked).state)
+      PANEL_ROW("AV", id(section_1_av_on).state, id(section_2_av_on).state)
+      PANEL_ROW("Water", id(section_1_water_running).state, id(section_2_water_running).state)
 
-      LCARS_TOP("Sec 3", "Sec 4")
+      PANEL_TOP("Sec 3", "Sec 4")
 
-      LCARS_ROW("Doors", id(section_3_doors_open).state, id(section_4_doors_open).state)
-      LCARS_ROW("Locks", id(section_3_doors_unlocked).state, id(section_4_doors_unlocked).state)
-      LCARS_ROW("AV", id(section_3_av_on).state, id(section_4_av_on).state)
-      LCARS_ROW("Water", id(section_3_water_running).state, id(section_4_water_running).state)
+      PANEL_ROW("Doors", id(section_3_doors_open).state, id(section_4_doors_open).state)
+      PANEL_ROW("Locks", id(section_3_doors_unlocked).state, id(section_4_doors_unlocked).state)
+      PANEL_ROW("AV", id(section_3_av_on).state, id(section_4_av_on).state)
+      PANEL_ROW("Water", id(section_3_water_running).state, id(section_4_water_running).state)

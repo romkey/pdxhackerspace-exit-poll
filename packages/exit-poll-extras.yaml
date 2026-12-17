@@ -1,0 +1,175 @@
+# Exit Poll extras: the Back Yard and Bus areas, a message line and the
+# per-area issue lists, all from Home Assistant. No UI; the LVGL screen
+# (exit-poll-lvgl-480x800.yaml) shows them.
+#
+# Back Yard and Bus have only door counts (open, unlocked), no AV or water.
+# Their counts go into exit-poll.yaml's door totals through the globals
+# extra_doors_open / extra_doors_unlocked, so they drive System Status and
+# the LEDs like the four sections do.
+#
+# The message line is three Home Assistant states: the text, its background
+# color and its text color. Colors are hex RGB, "#RRGGBB" or "RRGGBB".
+#
+# Each issue list is a Home Assistant state holding the text to show when
+# someone taps that area's Doors or Locks bar, e.g. "Front, Loading dock".
+# Home Assistant writes "nothing open" itself; this package shows the state
+# as it is. A state is at most 255 characters.
+#
+# Requires: exit-poll.yaml.
+#
+# Provides ids: back_yard_doors_open, back_yard_doors_unlocked,
+# bus_doors_open, bus_doors_unlocked, exit_poll_message,
+# exit_poll_message_background, exit_poll_message_color, and
+# list_AREA_doors_open / list_AREA_doors_unlocked for AREA in section_1..4,
+# back_yard, bus.
+#
+# Substitutions (the Home Assistant entities each value is read from):
+#   exit_poll_back_yard_doors_open_entity      default sensor.total_back_yard_doors_open
+#   exit_poll_back_yard_doors_unlocked_entity  default sensor.total_back_yard_doors_unlocked
+#   exit_poll_bus_doors_open_entity            default sensor.total_bus_doors_open
+#   exit_poll_bus_doors_unlocked_entity        default sensor.total_bus_doors_unlocked
+#   exit_poll_message_entity                   default sensor.exit_poll_message
+#   exit_poll_message_background_entity        default sensor.exit_poll_message_background
+#   exit_poll_message_color_entity             default sensor.exit_poll_message_color
+#   exit_poll_AREA_doors_open_list_entity      default sensor.list_AREA_doors_open
+#   exit_poll_AREA_doors_unlocked_list_entity  default sensor.list_AREA_doors_unlocked
+
+substitutions:
+  exit_poll_back_yard_doors_open_entity: sensor.total_back_yard_doors_open
+  exit_poll_back_yard_doors_unlocked_entity: sensor.total_back_yard_doors_unlocked
+  exit_poll_bus_doors_open_entity: sensor.total_bus_doors_open
+  exit_poll_bus_doors_unlocked_entity: sensor.total_bus_doors_unlocked
+  exit_poll_message_entity: sensor.exit_poll_message
+  exit_poll_message_background_entity: sensor.exit_poll_message_background
+  exit_poll_message_color_entity: sensor.exit_poll_message_color
+  exit_poll_section_1_doors_open_list_entity: sensor.list_section_1_doors_open
+  exit_poll_section_1_doors_unlocked_list_entity: sensor.list_section_1_doors_unlocked
+  exit_poll_section_2_doors_open_list_entity: sensor.list_section_2_doors_open
+  exit_poll_section_2_doors_unlocked_list_entity: sensor.list_section_2_doors_unlocked
+  exit_poll_section_3_doors_open_list_entity: sensor.list_section_3_doors_open
+  exit_poll_section_3_doors_unlocked_list_entity: sensor.list_section_3_doors_unlocked
+  exit_poll_section_4_doors_open_list_entity: sensor.list_section_4_doors_open
+  exit_poll_section_4_doors_unlocked_list_entity: sensor.list_section_4_doors_unlocked
+  exit_poll_back_yard_doors_open_list_entity: sensor.list_back_yard_doors_open
+  exit_poll_back_yard_doors_unlocked_list_entity: sensor.list_back_yard_doors_unlocked
+  exit_poll_bus_doors_open_list_entity: sensor.list_bus_doors_open
+  exit_poll_bus_doors_unlocked_list_entity: sensor.list_bus_doors_unlocked
+
+sensor:
+  - platform: homeassistant
+    name: "Back Yard Doors Open"
+    id: back_yard_doors_open
+    entity_id: ${exit_poll_back_yard_doors_open_entity}
+    accuracy_decimals: 0
+    on_value:
+      - script.execute: exit_poll_extras_sum
+  - platform: homeassistant
+    name: "Back Yard Doors Unlocked"
+    id: back_yard_doors_unlocked
+    entity_id: ${exit_poll_back_yard_doors_unlocked_entity}
+    accuracy_decimals: 0
+    on_value:
+      - script.execute: exit_poll_extras_sum
+  - platform: homeassistant
+    name: "Bus Doors Open"
+    id: bus_doors_open
+    entity_id: ${exit_poll_bus_doors_open_entity}
+    accuracy_decimals: 0
+    on_value:
+      - script.execute: exit_poll_extras_sum
+  - platform: homeassistant
+    name: "Bus Doors Unlocked"
+    id: bus_doors_unlocked
+    entity_id: ${exit_poll_bus_doors_unlocked_entity}
+    accuracy_decimals: 0
+    on_value:
+      - script.execute: exit_poll_extras_sum
+
+script:
+  # Copy the Back Yard and Bus door counts into exit-poll.yaml's totals.
+  # An unknown count adds nothing.
+  - id: exit_poll_extras_sum
+    then:
+      - lambda: |-
+          auto n = [](float v) { return std::isnan(v) ? 0.0f : v; };
+          id(extra_doors_open) = n(id(back_yard_doors_open).state) +
+                                 n(id(bus_doors_open).state);
+          id(extra_doors_unlocked) = n(id(back_yard_doors_unlocked).state) +
+                                     n(id(bus_doors_unlocked).state);
+
+text_sensor:
+  - platform: homeassistant
+    name: "Message"
+    id: exit_poll_message
+    internal: true
+    entity_id: ${exit_poll_message_entity}
+  - platform: homeassistant
+    name: "Message Background"
+    id: exit_poll_message_background
+    internal: true
+    entity_id: ${exit_poll_message_background_entity}
+  - platform: homeassistant
+    name: "Message Color"
+    id: exit_poll_message_color
+    internal: true
+    entity_id: ${exit_poll_message_color_entity}
+  - platform: homeassistant
+    name: "Section 1 Doors Open List"
+    id: list_section_1_doors_open
+    internal: true
+    entity_id: ${exit_poll_section_1_doors_open_list_entity}
+  - platform: homeassistant
+    name: "Section 1 Doors Unlocked List"
+    id: list_section_1_doors_unlocked
+    internal: true
+    entity_id: ${exit_poll_section_1_doors_unlocked_list_entity}
+  - platform: homeassistant
+    name: "Section 2 Doors Open List"
+    id: list_section_2_doors_open
+    internal: true
+    entity_id: ${exit_poll_section_2_doors_open_list_entity}
+  - platform: homeassistant
+    name: "Section 2 Doors Unlocked List"
+    id: list_section_2_doors_unlocked
+    internal: true
+    entity_id: ${exit_poll_section_2_doors_unlocked_list_entity}
+  - platform: homeassistant
+    name: "Section 3 Doors Open List"
+    id: list_section_3_doors_open
+    internal: true
+    entity_id: ${exit_poll_section_3_doors_open_list_entity}
+  - platform: homeassistant
+    name: "Section 3 Doors Unlocked List"
+    id: list_section_3_doors_unlocked
+    internal: true
+    entity_id: ${exit_poll_section_3_doors_unlocked_list_entity}
+  - platform: homeassistant
+    name: "Section 4 Doors Open List"
+    id: list_section_4_doors_open
+    internal: true
+    entity_id: ${exit_poll_section_4_doors_open_list_entity}
+  - platform: homeassistant
+    name: "Section 4 Doors Unlocked List"
+    id: list_section_4_doors_unlocked
+    internal: true
+    entity_id: ${exit_poll_section_4_doors_unlocked_list_entity}
+  - platform: homeassistant
+    name: "Back Yard Doors Open List"
+    id: list_back_yard_doors_open
+    internal: true
+    entity_id: ${exit_poll_back_yard_doors_open_list_entity}
+  - platform: homeassistant
+    name: "Back Yard Doors Unlocked List"
+    id: list_back_yard_doors_unlocked
+    internal: true
+    entity_id: ${exit_poll_back_yard_doors_unlocked_list_entity}
+  - platform: homeassistant
+    name: "Bus Doors Open List"
+    id: list_bus_doors_open
+    internal: true
+    entity_id: ${exit_poll_bus_doors_open_list_entity}
+  - platform: homeassistant
+    name: "Bus Doors Unlocked List"
+    id: list_bus_doors_unlocked
+    internal: true
+    entity_id: ${exit_poll_bus_doors_unlocked_list_entity}

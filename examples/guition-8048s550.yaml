@@ -1,6 +1,6 @@
 # Example: Exit Poll on the Guition ESP32-S3-8048S550C (JC8048W550C), a
 # 5-inch IPS 800x480 RGB smart display used in PORTRAIT (480x800) with the
-# LVGL LCARS screen and an external LED strip.
+# LVGL control panel screen and an external LED strip.
 #
 # Board: ESP32-S3-WROOM-1, 16 MB flash, 8 MB octal PSRAM, 800x480 RGB
 # parallel panel (ST7262), GT911 capacitive touch on I2C, PWM backlight on
@@ -8,8 +8,8 @@
 # https://www.espboards.dev/esp32/cyd-esp32-8048s050/
 #
 # The RGB panel is driven by LVGL (packages/exit-poll-lvgl-480x800.yaml, which
-# sets rotation: 90 for portrait), so this example doesn't use the SPI LCARS
-# package.
+# sets rotation: 90 for portrait), so this example doesn't use the SPI
+# display package.
 
 substitutions:
   name: exit-poll-guition
@@ -105,5 +105,6 @@ display:
 packages:
   base: !include common/base.yaml
   exit_poll: !include ../packages/exit-poll.yaml
+  exit_poll_extras: !include ../packages/exit-poll-extras.yaml
   exit_poll_leds: !include ../packages/exit-poll-leds.yaml
   exit_poll_lvgl: !include ../packages/exit-poll-lvgl-480x800.yaml
