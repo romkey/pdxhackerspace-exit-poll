@@ -32,6 +32,12 @@ All notable changes to this project are documented here. The format follows
 - esphome-lib packages pinned to v0.2.0 instead of `main`.
 - Project name is `romkey.pdxhackerspace-exit-poll` for all devices.
 
+### Fixed
+
+- Guition 5" example: colors were wrong (blue and red drawn as green, green
+  as dull red) because `byte_order: little_endian` swapped the bytes of every
+  pixel. The example now uses the display's default byte order.
+
 ### Added
 
 - Guition LVGL screen: Back Yard and Bus areas (doors open and unlocked

@@ -72,14 +72,15 @@ touchscreen:
     update_interval: 16ms
 
 # 800x480 RGB parallel panel (ST7262). Pin mapping and timings are specific to
-# the JC8048W550C; confirmed working with the ESPHome mipi_rgb platform.
+# the JC8048W550C. byte_order is left at its default (big_endian): with
+# red/green/blue data_pins, mipi_rgb wires the pins for big-endian pixels, and
+# little_endian swaps the two bytes of every color.
 display:
   - platform: mipi_rgb
     id: main_display
     model: RPI
     color_order: RGB
     invert_colors: true
-    byte_order: little_endian
     update_interval: never
     auto_clear_enabled: false
     dimensions:
