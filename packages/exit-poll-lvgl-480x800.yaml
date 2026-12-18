@@ -14,6 +14,12 @@
 # stays visible. It hides after a timeout or a tap on it; tapping another bar
 # restarts the timeout.
 #
+# Tapping the header or the "EXIT POLL" title shows a full-screen diagnostics
+# panel: device name, IP and MAC address, Wi-Fi network, access point and
+# signal, WireGuard (if the device has a tunnel), Home Assistant connection,
+# system status, clock, uptime and firmware versions. It hides after a timeout
+# or a tap.
+#
 # AV and water counts aren't shown here, but still affect System Status.
 #
 # The areas and rows are in exit-poll-lvgl-480x800/.
@@ -25,14 +31,19 @@
 # status icons, bar colors, counts and details. The message line is
 # refreshed only when it changes, so a long message keeps scrolling.
 #
-# Requires: exit-poll.yaml, exit-poll-extras.yaml, wifi id wifi_id, time id
-# canonical_time, an 800x480 display and a touchscreen declared by the
+# Requires: exit-poll.yaml, exit-poll-extras.yaml, wifi id wifi_id, api, time
+# id canonical_time, an 800x480 display and a touchscreen declared by the
 # example.
+#
+# The diagnostics panel reads its values from the internal sensors below
+# (ids exit_poll_diag_*), which Home Assistant doesn't see.
 #
 # Substitutions:
 #   exit_poll_lvgl_display_id      display id (default main_display)
 #   exit_poll_lvgl_touchscreen_id  touchscreen id (default touchscreen0)
 #   exit_poll_lvgl_details_timeout how long a tapped list stays up (default 15s)
+#   exit_poll_lvgl_diagnostics_timeout  how long the diagnostics panel stays
+#                                  up (default 30s)
 #   exit_poll_assets               directory holding fonts/, relative to the
 #                                  device config (default ../packages/assets)
 
@@ -40,6 +51,7 @@ substitutions:
   exit_poll_lvgl_display_id: main_display
   exit_poll_lvgl_touchscreen_id: touchscreen0
   exit_poll_lvgl_details_timeout: 15s
+  exit_poll_lvgl_diagnostics_timeout: 30s
   exit_poll_assets: ../packages/assets
 
 font:
@@ -64,6 +76,36 @@ font:
       - "\U0000E648"  # no-wifi
       - "\U0000E0DB"  # vpn_lock
 
+# Values for the diagnostics panel. Internal: not sent to Home Assistant.
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      id: exit_poll_diag_ip
+      internal: true
+    ssid:
+      id: exit_poll_diag_ssid
+      internal: true
+    bssid:
+      id: exit_poll_diag_bssid
+      internal: true
+    mac_address:
+      id: exit_poll_diag_mac
+      internal: true
+  # State looks like "2026.12.1 (config hash 0x..., built 2026-12-18 ...)"
+  - platform: version
+    id: exit_poll_diag_version
+    internal: true
+
+sensor:
+  - platform: wifi_signal
+    id: exit_poll_diag_rssi
+    internal: true
+    update_interval: 5s
+  - platform: uptime
+    id: exit_poll_diag_uptime
+    internal: true
+    update_interval: 1s
+
 globals:
   # Which list the details panel shows: area * 2 + (0 doors open,
   # 1 doors unlocked), areas 0..3 = sections 1..4, 4 = Back Yard, 5 = Bus.
@@ -87,6 +129,17 @@ script:
       - lvgl.widget.show: details_panel
       - delay: ${exit_poll_lvgl_details_timeout}
       - lvgl.widget.hide: details_panel
+
+  # Show the diagnostics panel, then hide it.
+  - id: exit_poll_show_diagnostics
+    mode: restart
+    then:
+      - lvgl.widget.refresh:
+          - lbl_diag_names
+          - lbl_diag_values
+      - lvgl.widget.show: diagnostics_panel
+      - delay: ${exit_poll_lvgl_diagnostics_timeout}
+      - lvgl.widget.hide: diagnostics_panel
 
 lvgl:
   displays:
@@ -219,6 +272,18 @@ lvgl:
             align: TOP_RIGHT
             x: -8
             y: 76
+
+        # Invisible tap target over the header, icons, end cap and title:
+        # shows the diagnostics panel.
+        - obj:
+            styles: panel_clear
+            scrollable: false
+            x: 6
+            y: 6
+            width: 468
+            height: 112
+            on_click:
+              - script.execute: exit_poll_show_diagnostics
 
         # ---------------- Message line (text and colors from HA) ----------------
         # A message wider than the bar scrolls. Unknown or unavailable shows
@@ -363,6 +428,117 @@ lvgl:
                     return std::string(areas[which / 2]) +
                            (which % 2 == 0 ? " DOORS OPEN\n" : " DOORS UNLOCKED\n") + s;
 
+        # ---------------- Diagnostics: tap the header ----------------
+        # Covers the whole screen; hidden until the header is tapped. The
+        # names and values are two labels with the same number of lines, so
+        # both lambdas must add the WireGuard row under the same condition.
+        - obj:
+            id: diagnostics_panel
+            hidden: true
+            scrollable: false
+            x: 6
+            y: 6
+            width: 468
+            height: 788
+            radius: 0
+            border_width: 3
+            border_color: 0x4F86FF
+            bg_color: 0x000000
+            bg_opa: COVER
+            pad_all: 14
+            # Tapping the panel hides it early.
+            on_click:
+              - script.stop: exit_poll_show_diagnostics
+              - lvgl.widget.hide: diagnostics_panel
+            widgets:
+              - label:
+                  text: "DIAGNOSTICS"
+                  text_color: 0x4F86FF
+                  align: TOP_LEFT
+              - label:
+                  id: lbl_diag_names
+                  align: TOP_LEFT
+                  y: 56
+                  width: 160
+                  long_mode: CLIP
+                  text_font: font_20pt
+                  text_line_space: 22
+                  text_color: 0x4F86FF
+                  text: !lambda |-
+                    std::string s = "Device\nIP address\nMAC\nWi-Fi\nAccess point\nSignal\n";
+                    if (id(wireguard_present)) s += "WireGuard\n";
+                    s += "Home Assistant\nStatus\nClock\nUptime\nProject\nESPHome\nBuilt";
+                    return s;
+              - label:
+                  id: lbl_diag_values
+                  align: TOP_LEFT
+                  x: 164
+                  y: 56
+                  width: 270
+                  long_mode: CLIP
+                  text_font: font_20pt
+                  text_line_space: 22
+                  text_color: 0xFFFFFF
+                  text: !lambda |-
+                    // A text sensor's state, or a dash if it has none yet.
+                    auto val = [](const std::string &v) { return v.empty() ? std::string("--") : v; };
+                    bool wifi = id(wifi_id).is_connected();
+                    char buf[40];
+                    std::string s = std::string(App.get_name().c_str()) + "\n";
+                    s += (wifi ? val(id(exit_poll_diag_ip).state) : std::string("--")) + "\n";
+                    s += val(id(exit_poll_diag_mac).state) + "\n";
+                    s += (wifi ? val(id(exit_poll_diag_ssid).state) : std::string("not connected")) + "\n";
+                    s += (wifi ? val(id(exit_poll_diag_bssid).state) : std::string("--")) + "\n";
+                    float rssi = id(exit_poll_diag_rssi).state;
+                    if (wifi && !std::isnan(rssi)) {
+                      snprintf(buf, sizeof(buf), "%.0f dBm\n", rssi);
+                      s += buf;
+                    } else {
+                      s += "--\n";
+                    }
+                    if (id(wireguard_present))
+                      s += id(wireguard_connected) ? "connected\n" : "not connected\n";
+                    s += global_api_server->is_connected() ? "connected\n" : "not connected\n";
+                    // System Status, as defined in exit-poll.yaml
+                    static const char *const statuses[] = {
+                      "all good", "no Wi-Fi", "no Home Assistant", "issues", "urgent issues"};
+                    float st = id(system_status).state;
+                    s += (st >= 0 && st <= 4) ? statuses[(int) st] : "--";
+                    s += "\n";
+                    auto t = id(canonical_time).now();
+                    s += (t.is_valid() ? t.strftime("%Y-%m-%d %H:%M:%S") : std::string("not set")) + "\n";
+                    float up = id(exit_poll_diag_uptime).state;
+                    if (std::isnan(up)) {
+                      s += "--\n";
+                    } else {
+                      uint32_t u = (uint32_t) up;
+                      snprintf(buf, sizeof(buf), "%ud %02u:%02u:%02u\n", (unsigned) (u / 86400),
+                               (unsigned) (u / 3600 % 24), (unsigned) (u / 60 % 60), (unsigned) (u % 60));
+                      s += buf;
+                    }
+                    #ifdef ESPHOME_PROJECT_VERSION
+                    s += ESPHOME_PROJECT_VERSION "\n";
+                    #else
+                    s += "--\n";
+                    #endif
+                    // "version (config hash ..., built date time zone)"
+                    std::string v = id(exit_poll_diag_version).state;
+                    size_t paren = v.find(" (");
+                    s += val(v.substr(0, paren)) + "\n";
+                    size_t built = v.find("built ");
+                    std::string b = built == std::string::npos ? "" : v.substr(built + 6);
+                    if (!b.empty() && b.back() == ')') b.pop_back();
+                    // Drop the time zone, which doesn't fit: "date time zone"
+                    size_t zone = b.rfind(' ');
+                    if (zone != std::string::npos && zone > 10) b.erase(zone);
+                    s += val(b);
+                    return s;
+              - label:
+                  text: "Tap to close"
+                  text_font: font_20pt
+                  text_color: 0x8888A0
+                  align: BOTTOM_MID
+
 interval:
   # Re-evaluate templated widget properties once a second so the clock,
   # status icons, bars and details stay current.
@@ -373,6 +549,8 @@ interval:
           - lbl_wifi
           - lbl_wg
           - lbl_details
+          - lbl_diag_names
+          - lbl_diag_values
           - b1d
           - v1d
           - b1l

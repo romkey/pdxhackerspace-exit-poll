@@ -184,14 +184,21 @@ issue list over the header and message line until the timeout or a tap on the pa
 new tap on a bar restarts the timeout. Drag the panel to scroll a
 long list.
 
-**Requires:** `exit-poll.yaml`, `exit-poll-extras.yaml`, an 800x480 display
-and a touchscreen.
+Tapping the header or the "EXIT POLL" title shows a full-screen diagnostics
+panel until its timeout or a tap: device name, IP and MAC address, Wi-Fi
+network, access point and signal, WireGuard (if the device has a tunnel),
+Home Assistant connection, system status, clock, uptime, and the project,
+ESPHome and build versions.
+
+**Requires:** `exit-poll.yaml`, `exit-poll-extras.yaml`, `api`, an 800x480
+display and a touchscreen.
 
 | Substitution | Default | Meaning |
 |--------------|---------|---------|
 | `exit_poll_lvgl_display_id` | `main_display` | Display id |
 | `exit_poll_lvgl_touchscreen_id` | `touchscreen0` | Touchscreen id |
 | `exit_poll_lvgl_details_timeout` | `15s` | How long a tapped list stays up |
+| `exit_poll_lvgl_diagnostics_timeout` | `30s` | How long the diagnostics panel stays up |
 | `exit_poll_assets` | `../packages/assets` | Fonts directory |
 
 ```yaml
