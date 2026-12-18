@@ -24,6 +24,8 @@ All notable changes to this project are documented here. The format follows
 - **Breaking:** the 320x480 screen is `packages/exit-poll-panel-320x480.yaml`,
   with `exit_poll_panel_*` substitutions and `panel-*.png` images; its source
   art is in `panel-art/`.
+- The message line's text now comes from `input_text.exit_poll_message` by
+  default (was `sensor.exit_poll_message`).
 - Redesigned the Guition 5" screen: a sweeping header, arched section
   headers and bars with rounded end caps, in larger, smoother type. It no longer
   shows AV and water, which still count toward System Status.

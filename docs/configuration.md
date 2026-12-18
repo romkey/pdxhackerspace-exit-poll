@@ -68,7 +68,7 @@ Assistant:
   System Status 4 and turns the LEDs red.
 - The **message line**: its text, background color and text color. Colors
   are hex `#RRGGBB` or `RRGGBB`; anything else falls back to black
-  background and amber text. A long message scrolls.
+  background and blue text. A long message scrolls.
 - An **issue list** per area and kind (doors open, doors unlocked), shown
   when someone taps that Doors or Locks bar. The device shows the state as
   it is, so Home Assistant writes the list and the "nothing open" text,
@@ -85,17 +85,18 @@ AREA below is `section_1` … `section_4`, `back_yard` or `bus`.
 | `exit_poll_back_yard_doors_unlocked_entity` | `sensor.total_back_yard_doors_unlocked` | Back Yard unlocked-door count |
 | `exit_poll_bus_doors_open_entity` | `sensor.total_bus_doors_open` | Bus open-door count |
 | `exit_poll_bus_doors_unlocked_entity` | `sensor.total_bus_doors_unlocked` | Bus unlocked-door count |
-| `exit_poll_message_entity` | `sensor.exit_poll_message` | Message text |
+| `exit_poll_message_entity` | `input_text.exit_poll_message` | Message text |
 | `exit_poll_message_background_entity` | `sensor.exit_poll_message_background` | Message background color |
 | `exit_poll_message_color_entity` | `sensor.exit_poll_message_color` | Message text color |
 | `exit_poll_AREA_doors_open_list_entity` | `sensor.list_AREA_doors_open` | List shown on tapping AREA's Doors |
 | `exit_poll_AREA_doors_unlocked_list_entity` | `sensor.list_AREA_doors_unlocked` | List shown on tapping AREA's Locks |
 
-Any entity works, e.g. an `input_text` for the message:
+Any entity works, e.g. `input_text` helpers for the colors too:
 
 ```yaml
 substitutions:
-  exit_poll_message_entity: input_text.exit_poll_message
+  exit_poll_message_background_entity: input_text.exit_poll_message_background
+  exit_poll_message_color_entity: input_text.exit_poll_message_color
 
 packages:
   exit_poll_extras: github://romkey/pdxhackerspace-exit-poll/packages/exit-poll-extras.yaml@v0.4.0

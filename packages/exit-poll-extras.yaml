@@ -28,7 +28,7 @@
 #   exit_poll_back_yard_doors_unlocked_entity  default sensor.total_back_yard_doors_unlocked
 #   exit_poll_bus_doors_open_entity            default sensor.total_bus_doors_open
 #   exit_poll_bus_doors_unlocked_entity        default sensor.total_bus_doors_unlocked
-#   exit_poll_message_entity                   default sensor.exit_poll_message
+#   exit_poll_message_entity                   default input_text.exit_poll_message
 #   exit_poll_message_background_entity        default sensor.exit_poll_message_background
 #   exit_poll_message_color_entity             default sensor.exit_poll_message_color
 #   exit_poll_AREA_doors_open_list_entity      default sensor.list_AREA_doors_open
@@ -39,7 +39,7 @@ substitutions:
   exit_poll_back_yard_doors_unlocked_entity: sensor.total_back_yard_doors_unlocked
   exit_poll_bus_doors_open_entity: sensor.total_bus_doors_open
   exit_poll_bus_doors_unlocked_entity: sensor.total_bus_doors_unlocked
-  exit_poll_message_entity: sensor.exit_poll_message
+  exit_poll_message_entity: input_text.exit_poll_message
   exit_poll_message_background_entity: sensor.exit_poll_message_background
   exit_poll_message_color_entity: sensor.exit_poll_message_color
   exit_poll_section_1_doors_open_list_entity: sensor.list_section_1_doors_open
