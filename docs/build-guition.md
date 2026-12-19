@@ -59,7 +59,7 @@ J1 pins:
 ## 4. Check it
 
 1. The screen comes up in portrait and shows the clock in a blue header
-   above six areas (sections 1-4, Back Yard and Bus) of colored bars.
+   above five areas (sections 1-4 and the Bus) of colored bars.
 2. Touch responds: tapping a Doors or Locks bar shows its list at the top.
    Tapping the header shows diagnostics, including the IP address.
 3. The LEDs turn green once Home Assistant connects. Orange means no

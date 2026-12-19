@@ -1,4 +1,4 @@
-# One area (a section, Back Yard or Bus), included by
+# One area (a section), included by
 # ../exit-poll-lvgl-480x800.yaml: an arched header over two status rows.
 #
 # Vars: key (widget id suffix), title, area (sensor id prefix), x, y,
@@ -38,7 +38,7 @@ obj:
               x: -14
     - !include
       file: row.yaml
-      vars: {key: "${key}d", y: 58, label: Doors, sensor_id: "${area}_doors_open", idx: "${open_idx}"}
+      vars: {key: "${key}d", x: 0, y: 58, label: Doors, sensor_id: "${area}_doors_open", idx: "${open_idx}"}
     - !include
       file: row.yaml
-      vars: {key: "${key}l", y: 130, label: Locks, sensor_id: "${area}_doors_unlocked", idx: "${unlocked_idx}"}
+      vars: {key: "${key}l", x: 0, y: 130, label: Locks, sensor_id: "${area}_doors_unlocked", idx: "${unlocked_idx}"}

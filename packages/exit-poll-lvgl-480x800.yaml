@@ -4,8 +4,8 @@
 # Look: a retro-futuristic control panel on black. A blue elbow sweeps across
 # the top holding the clock, broken by a black window for the Wi-Fi and
 # WireGuard icons. Under it is a message line whose text and colors come from
-# Home Assistant, then a 2x3 grid of areas (sections 1-4, Back Yard, Bus),
-# each an arched blue header over Doors and Locks bars with the count in a
+# Home Assistant, then sections 1-4 in a 2x2 grid and the Bus across the
+# bottom, each an arched blue header over Doors and Locks bars with the count in a
 # black window and a rounded end cap. Bars are green when 0, red when above 0
 # and gray when unknown. All of it is drawn with LVGL shapes, not images.
 #
@@ -108,7 +108,7 @@ sensor:
 
 globals:
   # Which list the details panel shows: area * 2 + (0 doors open,
-  # 1 doors unlocked), areas 0..3 = sections 1..4, 4 = Back Yard, 5 = Bus.
+  # 1 doors unlocked), areas 0..3 = sections 1..4, 4 = Bus.
   - id: exit_poll_details_index
     type: int
     restore_value: false
@@ -287,7 +287,7 @@ lvgl:
 
         # ---------------- Message line (text and colors from HA) ----------------
         # A message wider than the bar scrolls. Unknown or unavailable shows
-        # nothing; a color that isn't 6 hex digits falls back to black / blue.
+        # nothing; a color whose light is off falls back to black / blue.
         - obj:
             styles: panel_clear
             scrollable: false
@@ -306,12 +306,20 @@ lvgl:
                   height: 44
                   radius: 22
                   bg_color: !lambda |-
-                    std::string s = id(exit_poll_message_background).state;
-                    if (!s.empty() && s[0] == '#') s.erase(0, 1);
-                    char *end = nullptr;
-                    uint32_t v = strtoul(s.c_str(), &end, 16);
-                    if (s.size() != 6 || *end != '\0') return lv_color_hex(0x000000);
-                    return lv_color_hex(v);
+                    // A light's rgb_color, e.g. "(255, 128, 0)": the first
+                    // three numbers. Anything else (light off) is black.
+                    int c[3], n = 0;
+                    for (const char *p = id(exit_poll_message_background).state.c_str(); *p && n < 3;) {
+                      if (*p < '0' || *p > '9') {
+                        p++;
+                        continue;
+                      }
+                      char *end;
+                      c[n++] = strtol(p, &end, 10);
+                      p = end;
+                    }
+                    if (n != 3 || c[0] > 255 || c[1] > 255 || c[2] > 255) return lv_color_hex(0x000000);
+                    return lv_color_make(c[0], c[1], c[2]);
                   widgets:
                     - label:
                         id: lbl_message
@@ -326,32 +334,37 @@ lvgl:
                           if (s == "unknown" || s == "unavailable") return std::string("");
                           return s;
                         text_color: !lambda |-
-                          std::string s = id(exit_poll_message_color).state;
-                          if (!s.empty() && s[0] == '#') s.erase(0, 1);
-                          char *end = nullptr;
-                          uint32_t v = strtoul(s.c_str(), &end, 16);
-                          if (s.size() != 6 || *end != '\0') return lv_color_hex(0x4F86FF);
-                          return lv_color_hex(v);
+                          // A light's rgb_color, e.g. "(255, 128, 0)": the first
+                          // three numbers. Anything else (light off) is blue.
+                          int c[3], n = 0;
+                          for (const char *p = id(exit_poll_message_color).state.c_str(); *p && n < 3;) {
+                            if (*p < '0' || *p > '9') {
+                              p++;
+                              continue;
+                            }
+                            char *end;
+                            c[n++] = strtol(p, &end, 10);
+                            p = end;
+                          }
+                          if (n != 3 || c[0] > 255 || c[1] > 255 || c[2] > 255) return lv_color_hex(0x4F86FF);
+                          return lv_color_make(c[0], c[1], c[2]);
 
         # ---------------- Areas ----------------
         - !include
           file: exit-poll-lvgl-480x800/area.yaml
-          vars: {key: 1, title: Sec 1, area: section_1, x: 6, y: 176, open_idx: 0, unlocked_idx: 1}
+          vars: {key: 1, title: Sec 1, area: section_1, x: 6, y: 190, open_idx: 0, unlocked_idx: 1}
         - !include
           file: exit-poll-lvgl-480x800/area.yaml
-          vars: {key: 2, title: Sec 2, area: section_2, x: 244, y: 176, open_idx: 2, unlocked_idx: 3}
+          vars: {key: 2, title: Sec 2, area: section_2, x: 244, y: 190, open_idx: 2, unlocked_idx: 3}
         - !include
           file: exit-poll-lvgl-480x800/area.yaml
-          vars: {key: 3, title: Sec 3, area: section_3, x: 6, y: 384, open_idx: 4, unlocked_idx: 5}
+          vars: {key: 3, title: Sec 3, area: section_3, x: 6, y: 412, open_idx: 4, unlocked_idx: 5}
         - !include
           file: exit-poll-lvgl-480x800/area.yaml
-          vars: {key: 4, title: Sec 4, area: section_4, x: 244, y: 384, open_idx: 6, unlocked_idx: 7}
+          vars: {key: 4, title: Sec 4, area: section_4, x: 244, y: 412, open_idx: 6, unlocked_idx: 7}
         - !include
-          file: exit-poll-lvgl-480x800/area.yaml
-          vars: {key: "y", title: Back Yard, area: back_yard, x: 6, y: 592, open_idx: 8, unlocked_idx: 9}
-        - !include
-          file: exit-poll-lvgl-480x800/area.yaml
-          vars: {key: b, title: Bus, area: bus, x: 244, y: 592, open_idx: 10, unlocked_idx: 11}
+          file: exit-poll-lvgl-480x800/area-wide.yaml
+          vars: {key: b, title: Bus, area: bus, x: 6, y: 634, open_idx: 8, unlocked_idx: 9}
 
         # ---------------- Details: the list for a tapped bar ----------------
         # Covers the header and message line; hidden until a bar is tapped.
@@ -382,9 +395,9 @@ lvgl:
                   text_color: 0xFFFFFF
                   text: !lambda |-
                     static const char *const areas[] = {
-                      "SECTION 1", "SECTION 2", "SECTION 3", "SECTION 4", "BACK YARD", "BUS"};
+                      "SECTION 1", "SECTION 2", "SECTION 3", "SECTION 4", "BUS"};
                     int which = id(exit_poll_details_index);
-                    if (which < 0 || which > 11) which = 0;
+                    if (which < 0 || which > 9) which = 0;
                     std::string s;
                     switch (which) {
                       case 0:
@@ -412,15 +425,9 @@ lvgl:
                         s = id(list_section_4_doors_unlocked).state;
                         break;
                       case 8:
-                        s = id(list_back_yard_doors_open).state;
-                        break;
-                      case 9:
-                        s = id(list_back_yard_doors_unlocked).state;
-                        break;
-                      case 10:
                         s = id(list_bus_doors_open).state;
                         break;
-                      case 11:
+                      case 9:
                         s = id(list_bus_doors_unlocked).state;
                         break;
                     }
@@ -567,10 +574,6 @@ interval:
           - v4d
           - b4l
           - v4l
-          - byd
-          - vyd
-          - byl
-          - vyl
           - bbd
           - vbd
           - bbl

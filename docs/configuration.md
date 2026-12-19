@@ -63,12 +63,13 @@ packages:
 What the LVGL screen shows beyond the four sections, all read from Home
 Assistant:
 
-- **Back Yard** and **Bus** door counts (open, unlocked; no AV or water).
-  They are added into the door totals, so an open Back Yard door makes
-  System Status 4 and turns the LEDs red.
-- The **message line**: its text, background color and text color. Colors
-  are hex `#RRGGBB` or `RRGGBB`; anything else falls back to black
-  background and blue text. A long message scrolls.
+- **Bus** door counts (open, unlocked; no AV or water). They are added
+  into the door totals, so an open Bus door makes System Status 4 and turns
+  the LEDs red.
+- The **message line**: its text, background color and text color. Each
+  color is the `rgb_color` attribute of a light, so it can be picked with
+  the light's color wheel; a light that is off falls back to black
+  background or blue text. A long message scrolls.
 - An **issue list** per area and kind (doors open, doors unlocked), shown
   when someone taps that Doors or Locks bar. The device shows the state as
   it is, so Home Assistant writes the list and the "nothing open" text,
@@ -77,26 +78,24 @@ Assistant:
 
 **Requires:** `exit-poll.yaml`.
 
-AREA below is `section_1` … `section_4`, `back_yard` or `bus`.
+AREA below is `section_1` … `section_4` or `bus`.
 
 | Substitution | Default | Meaning |
 |--------------|---------|---------|
-| `exit_poll_back_yard_doors_open_entity` | `sensor.total_back_yard_doors_open` | Back Yard open-door count |
-| `exit_poll_back_yard_doors_unlocked_entity` | `sensor.total_back_yard_doors_unlocked` | Back Yard unlocked-door count |
 | `exit_poll_bus_doors_open_entity` | `sensor.total_bus_doors_open` | Bus open-door count |
 | `exit_poll_bus_doors_unlocked_entity` | `sensor.total_bus_doors_unlocked` | Bus unlocked-door count |
 | `exit_poll_message_entity` | `input_text.exit_poll_message` | Message text |
-| `exit_poll_message_background_entity` | `sensor.exit_poll_message_background` | Message background color |
-| `exit_poll_message_color_entity` | `sensor.exit_poll_message_color` | Message text color |
+| `exit_poll_message_background_entity` | `light.exit_poll_message_background` | Light whose color is the message background |
+| `exit_poll_message_color_entity` | `light.exit_poll_message_color` | Light whose color is the message text color |
 | `exit_poll_AREA_doors_open_list_entity` | `sensor.list_AREA_doors_open` | List shown on tapping AREA's Doors |
 | `exit_poll_AREA_doors_unlocked_list_entity` | `sensor.list_AREA_doors_unlocked` | List shown on tapping AREA's Locks |
 
-Any entity works, e.g. `input_text` helpers for the colors too:
+[home-assistant.md](home-assistant.md) shows how to create these entities.
+Any entity of the right kind works, e.g. a real lamp for the text color:
 
 ```yaml
 substitutions:
-  exit_poll_message_background_entity: input_text.exit_poll_message_background
-  exit_poll_message_color_entity: input_text.exit_poll_message_color
+  exit_poll_message_color_entity: light.front_desk_lamp
 
 packages:
   exit_poll_extras: github://romkey/pdxhackerspace-exit-poll/packages/exit-poll-extras.yaml@v0.4.0
@@ -178,7 +177,7 @@ to 480x800 portrait. LVGL does the rotation (it also rotates touch), so the
 display must not set one.
 
 Top to bottom: header with clock and Wi-Fi/WireGuard icons, the message
-line, then sections 1–4, Back Yard and Bus, each with Doors and Locks bars
+line, then sections 1–4 and the Bus, each with Doors and Locks bars
 (green at 0, red above 0, gray when unknown). AV and water counts aren't
 shown, but still affect System Status. Tapping a bar shows that area's
 issue list over the header and message line until the timeout or a tap on the panel; a

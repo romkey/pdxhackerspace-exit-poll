@@ -24,7 +24,7 @@ doing. The repo also holds a sibling project, an appliance countdown display
 | Path | What it is |
 |------|------------|
 | [`packages/exit-poll.yaml`](packages/exit-poll.yaml) | Reads the 16 per-section counts from Home Assistant, totals them and publishes a System Status (0 good … 4 urgent) |
-| [`packages/exit-poll-extras.yaml`](packages/exit-poll-extras.yaml) | Reads the Back Yard and Bus door counts, the message line and the per-area issue lists from Home Assistant (used by the LVGL screen) |
+| [`packages/exit-poll-extras.yaml`](packages/exit-poll-extras.yaml) | Reads the Bus door counts, the message line and the per-area issue lists from Home Assistant (used by the LVGL screen) |
 | [`packages/exit-poll-leds.yaml`](packages/exit-poll-leds.yaml) | LED strip showing the status as a color, with switches and buttons to override it |
 | [`packages/exit-poll-panel-320x480.yaml`](packages/exit-poll-panel-320x480.yaml) | Retro-futuristic control panel screen for a 320x480 SPI panel (mipi_spi) |
 | [`packages/exit-poll-lvgl-480x800.yaml`](packages/exit-poll-lvgl-480x800.yaml) | Retro-futuristic control panel LVGL screen for a 480x800 (portrait) panel |
@@ -34,11 +34,12 @@ doing. The repo also holds a sibling project, an appliance countdown display
 | `packages/assets/` | Fonts and control panel images the display packages use |
 | [`examples/tinys3.yaml`](examples/tinys3.yaml) | Exit Poll on a TinyS3 (ESP32-S3) and the Exit Poll PCB, ILI9488 panel |
 | [`examples/hosyond-4in-cyd.yaml`](examples/hosyond-4in-cyd.yaml) | Exit Poll on a Hosyond 4" ESP32 display (ESP32, ST7796) |
-| [`examples/guition-8048s550.yaml`](examples/guition-8048s550.yaml) | Exit Poll on a Guition 5" ESP32-S3 display, LVGL, with Back Yard and Bus, a message line and tap-for-details |
+| [`examples/guition-8048s550.yaml`](examples/guition-8048s550.yaml) | Exit Poll on a Guition 5" ESP32-S3 display, LVGL, with the Bus, a message line and tap-for-details |
 | [`examples/tinypico-appliances.yaml`](examples/tinypico-appliances.yaml) | Appliance grid on a TinyPICO (ESP32) |
 | [`examples/hosyond-4in-cyd-appliances.yaml`](examples/hosyond-4in-cyd-appliances.yaml) | Two-line appliance display on the Hosyond 4" board |
 | `examples/common/` | Settings shared by all examples, and the Hosyond board |
 | [`docs/configuration.md`](docs/configuration.md) | Every package's requirements and substitutions |
+| [`docs/home-assistant.md`](docs/home-assistant.md) | The Home Assistant entities the displays read, and how to create them |
 | `pcb/` | KiCad files for the TinyS3 carrier PCB |
 | `case/` | OpenSCAD and STL files for the 4" case |
 | `panel-art/` | Source art for the control panel images |

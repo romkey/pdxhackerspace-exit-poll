@@ -42,14 +42,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- Guition LVGL screen: Back Yard and Bus areas (doors open and unlocked
-  only), a message line under the header whose text and colors come from
-  Home Assistant, and tapping a Doors or Locks bar shows that area's issue
-  list from Home Assistant for 15 seconds. New `packages/exit-poll-extras.yaml`
-  reads them; Back Yard and Bus door counts count toward System Status.
+- Guition LVGL screen: a Bus area (doors open and unlocked only), a
+  message line under the header whose text comes from Home Assistant and
+  whose colors are the colors of two Home Assistant lights, and tapping a
+  Doors or Locks bar shows that area's issue list from Home Assistant for
+  15 seconds. New `packages/exit-poll-extras.yaml` reads them; Bus door counts count toward System Status.
 - Guition LVGL screen: tapping the header or the "EXIT POLL" title shows a
   diagnostics panel with the device's IP address, Wi-Fi, Home Assistant
   connection, uptime and versions.
+- `docs/home-assistant.md`: the Home Assistant entities the displays read
+  and how to create them, including template lights for the message colors.
 - Home Assistant entity ids for every count are substitutions.
 - Examples for the Hosyond board with the appliance display and for the
   Guition board with logs on its USB port.

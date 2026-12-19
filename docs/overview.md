@@ -12,7 +12,7 @@ WS2812 LED strip.
 ## Files
 
 - `packages/exit-poll.yaml`: HA counts, totals, System Status (no UI).
-- `packages/exit-poll-extras.yaml`: HA Back Yard/Bus door counts, message
+- `packages/exit-poll-extras.yaml`: HA Bus door counts, message
   line, per-area issue lists (no UI; LVGL screen only).
 - `packages/exit-poll-leds.yaml`: LED strip status color and overrides.
 - `packages/exit-poll-panel-320x480.yaml`: control panel screen, SPI mipi_spi.

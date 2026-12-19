@@ -1,8 +1,8 @@
-# One status row, included by area.yaml: a label block, a black window
+# One status row, included by area.yaml and area-wide.yaml: a label block, a black window
 # showing the count, and a rounded end cap. Green when 0, red when above 0,
 # gray when unknown. Tapping it shows the matching issue list.
 #
-# Vars: key (widget id suffix), y, label, sensor_id, idx (issue list, see
+# Vars: key (widget id suffix), x, y, label, sensor_id, idx (issue list, see
 #       exit_poll_details_index)
 #
 # The row clips its children, so the bar starts left of the row to hide its
@@ -11,7 +11,7 @@
 obj:
   styles: panel_clear
   scrollable: false
-  x: 0
+  x: ${x}
   y: ${y}
   width: 230
   height: 68
